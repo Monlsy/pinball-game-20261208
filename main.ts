@@ -1,12 +1,15 @@
-// A working best-game-01 entry (Node 22, standard library only): the game is this directory's
-// game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
-// modules, no library and no network request), and the program hands it in. It copies game/ and
-// screenshots/ from beside this file to /output and writes /output/dossier.json, the summary the
-// judge reads, with the vendored make.fun library. A starting point, not a winner: Block Dodger, a
-// plain 2D canvas game where a paddle dodges falling blocks and catches coins, with a title screen,
-// score, lives and levels, game over and restart, flat colours and no sound. Build your own game
-// (any genre, any library you vendor under game/, or none), put your 3 or 4 PNG or JPEG screenshots
-// in screenshots/ (the first by name is the cover) and run it.
+// Lumen Harbor — a night-harbour pinball table for best-pinball-game-20261208-1600 (Node 22,
+// standard library only). The game is this directory's game/ folder, plain static files a desktop
+// browser loads offline (game/index.html and its ES modules, no library and no network request),
+// and the program hands it in: it copies game/ and screenshots/ from beside this file to /output
+// and writes /output/dossier.json, the summary the judge reads, with the vendored make.fun library.
+// The table: a 2D canvas pinball machine set in a harbour at night. Z and slash fire the left and
+// right flippers; hold Space to charge the plunger and launch, with a skill shot for a clean
+// release. Three balls per game, with a bonus tally between balls. Bumpers, slingshots, a spinner,
+// rollover lanes and a target bank build the score: light S-E-A to raise the multiplier, light
+// B-A-Y to light the JACKPOT, and the next shot up the ramp pays it. Title screen, play, pause and
+// game over, with synthesized sound and a screen-reader status line. Put your 3 or 4 PNG or JPEG
+// screenshots in screenshots/ (the first by name is the cover) and run it.
 //
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
@@ -43,6 +46,19 @@ try {
     join(out, 'dossier.json'),
     buildDossier(out, caps),
   );
+  // Handover summary for the run log: what this run actually handed in. Read-only; it changes
+  // nothing under /output, it just counts what is already there.
+  const countHandedIn = (dir: string): number => {
+    let total = 0;
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      total += entry.isDirectory() ? countHandedIn(join(dir, entry.name)) : 1;
+    }
+    return total;
+  };
+  const handedGameFiles = countHandedIn(join(out, 'game'));
+  const handedShots = readdirSync(join(out, 'screenshots')).filter((name) => !name.startsWith('.')).length;
+  const handedDossierBytes = lstatSync(join(out, 'dossier.json')).size;
+  console.log(`Lumen Harbor handed in: ${handedGameFiles} game files, ${handedShots} screenshots, dossier.json ${handedDossierBytes} bytes.`);
 } catch (err) {
   if (!(err instanceof DossierError)) throw err;
   // buildDossier stops at its first refusal; print every one, each path with the cap it is over, and exit 1. The
